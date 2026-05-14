@@ -1,0 +1,47 @@
+.habit-panel { spacing: 6px; padding: 2px 8px; border-radius: 14px; background: rgba(255,255,255,0.08); }
+.habit-header { padding: 14px 14px 8px; }
+.habit-title { font-size: 16px; font-weight: 800; }
+.habit-icon-button, .habit-more { border-radius: 999px; padding: 4px 10px; background: transparent; font-size: 20px; }
+.habit-icon-button:hover, .habit-more:hover { background: rgba(255,255,255,0.10); }
+.habit-row { margin: 3px 10px; padding: 10px 8px; border-radius: 16px; background: rgba(255,255,255,0.06); }
+.habit-row:hover { background: rgba(255,255,255,0.11); }
+.habit-list-icon { min-width: 38px; min-height: 38px; border-radius: 12px; text-align: center; padding-top: 8px; font-size: 20px; margin-right: 12px; }
+.habit-name { font-weight: 700; font-size: 14px; }
+.habit-streak { font-size: 12px; margin-top: 2px; }
+.habit-done { min-width: 30px; min-height: 30px; border-radius: 999px; font-weight: 800; margin-left: 8px; }
+.habit-stats { padding: 8px 14px 12px; color: #c9c9d1; spacing: 12px; }
+.habit-empty { padding: 18px; color: #a9a9b1; }
+.habit-modal { background-color: transparent; }
+.habit-dialog, .habit-context { min-width: 330px; padding: 22px; border-radius: 24px; background: rgba(22,22,25,0.96); border: 1px solid rgba(255,255,255,0.12); }
+.habit-dialog-title { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 14px; }
+.habit-big-icon { width: 72px; height: 72px; border-radius: 24px; text-align: center; font-size: 36px; padding-top: 16px; margin: 0 auto 18px; }
+.habit-entry { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.08); margin-bottom: 12px; }
+.habit-chip-row { spacing: 9px; margin-bottom: 12px; }
+.habit-chip { min-width: 32px; min-height: 32px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+.habit-color-dot { min-width: 24px; min-height: 24px; border-radius: 999px; }
+.habit-primary-button { background: #ef3f7c; color: white; border-radius: 12px; font-weight: 800; }
+.habit-context-row, .habit-danger-row { padding: 12px; border-radius: 12px; text-align: left; background: rgba(255,255,255,0.06); margin-bottom: 8px; }
+.habit-danger-row { color: #ff5c70; }
+.habit-history-title { spacing: 12px; padding: 8px; }
+.habit-history-icon { min-width: 42px; min-height: 42px; border-radius: 14px; text-align: center; padding-top: 9px; font-size: 20px; }
+.habit-history-name { font-size: 17px; font-weight: 800; padding-top: 9px; }
+.habit-month { margin: 12px 0; font-weight: 700; }
+.habit-calendar { padding: 8px; border-radius: 18px; background: rgba(255,255,255,0.06); }
+.habit-calendar-row { spacing: 6px; margin-bottom: 6px; }
+.habit-weekday, .habit-day { width: 34px; text-align: center; }
+.habit-weekday { color: #aaaab4; font-size: 12px; }
+.habit-day { border-radius: 999px; padding: 7px 0; }
+.habit-day-done { color: white; font-weight: 800; }
+.habit-muted { color: #777780; }
+.habit-color-blue { background: #2f80ed; }
+.habit-color-green { background: #61c454; }
+.habit-color-orange { background: #ff9f3f; }
+.habit-color-pink { background: #ef3f7c; }
+.habit-color-purple { background: #9b5de5; }
+.habit-color-red { background: #ff5c5c; }
+.habit-text-blue { color: #4f9cff; }
+.habit-text-green { color: #71da68; }
+.habit-text-orange { color: #ffb15e; }
+.habit-text-pink { color: #ff6aa0; }
+.habit-text-purple { color: #b77cff; }
+.habit-text-red { color: #ff7777; }

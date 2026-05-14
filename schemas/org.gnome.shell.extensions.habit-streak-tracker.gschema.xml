@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.habit-streak-tracker" path="/org/gnome/shell/extensions/habit-streak-tracker/">
+    <key name="show-completed" type="b"><default>true</default></key>
+    <key name="reset-missed" type="b"><default>true</default></key>
+    <key name="compact-mode" type="b"><default>false</default></key>
+    <key name="reminder-enabled" type="b"><default>false</default></key>
+    <key name="reminder-time" type="s"><default>'08:00 PM'</default></key>
+    <key name="start-week-on" type="s"><default>'Monday'</default></key>
+    <key name="accent-color" type="s"><default>'pink'</default></key>
+  </schema>
+</schemalist>
