@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import Adw from 'gi://Adw';
+import GLib from 'gi://GLib';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -20,9 +21,32 @@ function comboRow(settings, key, title, values) {
     return row;
 }
 
+function comboRowMap(settings, key, title, options) {
+    const model = new Gtk.StringList();
+    options.forEach(option => model.append(option.label));
+    const row = new Adw.ComboRow({title: _(title), model});
+    const currentValue = settings.get_string(key);
+    const selectedIndex = options.findIndex(option => option.value === currentValue);
+    row.selected = Math.max(0, selectedIndex);
+    row.connect('notify::selected', () => settings.set_string(key, options[row.selected].value));
+    settings.connect(`changed::${key}`, () => {
+        const value = settings.get_string(key);
+        const index = options.findIndex(option => option.value === value);
+        row.selected = Math.max(0, index);
+    });
+    return row;
+}
+
 export default class HabitPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
+        const dataPath = GLib.build_filenamev([
+            GLib.get_user_data_dir(),
+            'gnome-shell',
+            'extensions',
+            this.uuid,
+            'habits.json',
+        ]);
         window._settings = settings;
         window.set_title(_('Habit Streak Tracker'));
         window.set_default_size(760, 560);
@@ -47,11 +71,15 @@ export default class HabitPreferences extends ExtensionPreferences {
 
         const reminderGroup = new Adw.PreferencesGroup({title: _('Reminders')});
         reminderGroup.add(switchRow(settings, 'reminder-enabled', 'Daily reminder', 'Get reminded to complete your habits'));
+        reminderGroup.add(comboRowMap(settings, 'reminder-mode', 'Reminder mode', [
+            {value: 'before-end-of-day', label: _('Before end of day')},
+            {value: 'every-6-hours', label: _('Every 6 hours')},
+        ]));
         reminderGroup.add(comboRow(settings, 'reminder-time', 'Reminder time', ['07:00 AM', '08:00 AM', '12:00 PM', '06:00 PM', '08:00 PM', '10:00 PM']));
         reminders.add(reminderGroup);
 
         const dataGroup = new Adw.PreferencesGroup({title: _('Data')});
-        dataGroup.add(new Adw.ActionRow({title: _('Storage'), subtitle: _('Habits are stored as JSON in ~/.local/share/gnome-shell/extensions/habit-streak-tracker@limeox/habits.json')}));
+        dataGroup.add(new Adw.ActionRow({title: _('Storage'), subtitle: _('Habits are stored as JSON in %s').format(dataPath)}));
         dataGroup.add(new Adw.ActionRow({title: _('Backup'), subtitle: _('Copy habits.json to back up your data. Replace it later to restore.')}));
         data.add(dataGroup);
 
