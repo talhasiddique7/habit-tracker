@@ -2,7 +2,7 @@
   "uuid": "habit-streak-tracker@talhasiddique7",
   "name": "Habit Streak Tracker",
   "description": "A clean GNOME Shell habit tracker with daily streaks, add/edit/delete, and history.",
-  "version": 1,
+  "version": 2,
   "shell-version": [
     "45",
     "46",

@@ -101,6 +101,10 @@ export default class HabitPreferences extends ExtensionPreferences {
     window.set_title(_("Habit Streak Tracker"));
     window.set_default_size(780, 580);
 
+    // Prefer the compact top-tab preferences layout (closer to Adw.PreferencesDialog).
+    if (typeof window.set_search_enabled === "function")
+      window.set_search_enabled(false);
+
     const general = new Adw.PreferencesPage({
       title: _("General"),
       icon_name: "go-home-symbolic",
