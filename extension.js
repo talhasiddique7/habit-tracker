@@ -340,6 +340,25 @@ class ReminderScheduler {
   }
 }
 
+function readEntryText(entry) {
+  if (!entry) return "";
+  if (typeof entry.get_text === "function") return entry.get_text();
+  if (typeof entry.text === "string") return entry.text;
+  const clutterText = entry.get_clutter_text?.();
+  if (typeof clutterText?.get_text === "function")
+    return clutterText.get_text();
+  return "";
+}
+
+function connectEntryTextChanged(entry, callback) {
+  const clutterText = entry?.get_clutter_text?.() ?? entry?.clutter_text ?? null;
+  if (typeof clutterText?.connect === "function")
+    return clutterText.connect("text-changed", callback);
+  if (typeof entry?.connect === "function")
+    return entry.connect("notify::text", callback);
+  return 0;
+}
+
 const EmojiPickerPopup = GObject.registerClass(
   class EmojiPickerPopup extends ModalDialog.ModalDialog {
     constructor(currentEmoji, onSelect) {
@@ -366,7 +385,7 @@ const EmojiPickerPopup = GObject.registerClass(
         style_class: "habit-emoji-search",
         x_expand: true,
       });
-      this._searchEntry.connect("text-changed", () => this._filterEmojis());
+      connectEntryTextChanged(this._searchEntry, () => this._filterEmojis());
       box.add_child(this._searchEntry);
 
       const scrollBox = new St.ScrollView({
@@ -420,7 +439,7 @@ const EmojiPickerPopup = GObject.registerClass(
     }
 
     _filterEmojis() {
-      const query = this._searchEntry.get_text().trim().toLowerCase();
+      const query = readEntryText(this._searchEntry).trim().toLowerCase();
       if (!query) {
         this._renderEmojis(ALL_EMOJIS);
         return;
@@ -457,6 +476,8 @@ const HabitDialog = GObject.registerClass(
       this._onSave = onSave;
       this._icon = habit?.icon ?? "❤️";
       this._color = habit?.color ?? "#ec4899";
+      this._emojiPickerExpanded = false;
+      this._emojiPickerTriggers = [];
 
       const box = new St.BoxLayout({
         vertical: true,
@@ -472,6 +493,7 @@ const HabitDialog = GObject.registerClass(
       );
 
       const previewBox = new St.BoxLayout({
+        vertical: true,
         style_class: "habit-preview-box",
         x_align: Clutter.ActorAlign.CENTER,
         y_align: Clutter.ActorAlign.CENTER,
@@ -484,12 +506,11 @@ const HabitDialog = GObject.registerClass(
       previewBox.add_child(this._preview);
 
       const editIconBtn = new St.Button({
-        label: "✏️",
+        label: "✏️  Change Icon",
         style_class: "habit-edit-icon-btn",
         x_align: Clutter.ActorAlign.CENTER,
         y_align: Clutter.ActorAlign.CENTER,
       });
-      editIconBtn.set_size(38, 38);
       this._bindEmojiPickerTrigger(editIconBtn);
       previewBox.add_child(editIconBtn);
       box.add_child(previewBox);
@@ -568,13 +589,12 @@ const HabitDialog = GObject.registerClass(
 
           if (rowIndex === 0) {
             const moreEmojisBtn = new St.Button({
-              label: "•••",
+              label: "More Icons",
               style_class: "habit-more-emojis-btn",
               reactive: true,
               can_focus: true,
               track_hover: true,
             });
-            moreEmojisBtn.set_size(36, 32);
             this._bindEmojiPickerTrigger(moreEmojisBtn);
             emojiRow.add_child(moreEmojisBtn);
           }
@@ -585,20 +605,50 @@ const HabitDialog = GObject.registerClass(
       );
       box.add_child(emojiSection);
 
+      this._emojiSearch = new St.Entry({
+        hint_text: "Search all emojis...",
+        can_focus: true,
+        style_class: "habit-emoji-search",
+        x_expand: true,
+        visible: false,
+      });
+      connectEntryTextChanged(this._emojiSearch, () =>
+        this._filterInlineEmojis(),
+      );
+      box.add_child(this._emojiSearch);
+
+      this._emojiScroll = new St.ScrollView({
+        style_class: "habit-emoji-scroll habit-emoji-scroll-inline",
+        x_expand: true,
+        y_expand: true,
+        visible: false,
+      });
+      this._emojiGrid = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-emoji-grid",
+      });
+      this._emojiScroll.add_child(this._emojiGrid);
+      box.add_child(this._emojiScroll);
+      this._renderInlineEmojis(ALL_EMOJIS);
+
       const cancelBtn = this.addButton({
         label: "Cancel",
         action: () => this.close(),
         key: Clutter.KEY_Escape,
       });
-      cancelBtn.add_style_class_name("habit-secondary-button");
-      cancelBtn.add_style_class_name("habit-action-button");
+      this._styleDialogButton(cancelBtn, [
+        "habit-secondary-button",
+        "habit-action-button",
+      ]);
       const primaryBtn = this.addButton({
         label: habit ? "Save" : "Add Habit",
         action: () => this._save(),
         key: Clutter.KEY_Return,
       });
-      primaryBtn.add_style_class_name("habit-primary-button");
-      primaryBtn.add_style_class_name("habit-action-button");
+      this._styleDialogButton(primaryBtn, [
+        "habit-primary-button",
+        "habit-action-button",
+      ]);
     }
 
     _updatePreviewColor() {
@@ -636,22 +686,98 @@ const HabitDialog = GObject.registerClass(
           }
         });
       });
+
+      const pickerButtons = [];
+      for (const row of this._emojiGrid.get_children()) {
+        for (const button of row.get_children()) pickerButtons.push(button);
+      }
+      pickerButtons.forEach((button) => {
+        button.style_class = button.style_class.replace(
+          " habit-emoji-btn-selected",
+          "",
+        );
+        if (button._emojiValue === this._icon) {
+          button.style_class += " habit-emoji-btn-selected";
+        }
+      });
     }
 
-    _openEmojiPicker() {
-      new EmojiPickerPopup(this._icon, (emoji) => {
-        this._icon = emoji;
-        this._preview.text = emoji;
-        this._refreshEmojiChips();
-      }).open();
+    _renderInlineEmojis(emojis) {
+      this._emojiGrid.destroy_all_children();
+      let row = new St.BoxLayout({ style_class: "habit-emoji-row" });
+      let count = 0;
+      for (const emoji of emojis) {
+        const btn = new St.Button({
+          label: emoji,
+          style_class: "habit-emoji-btn",
+        });
+        btn._emojiValue = emoji;
+        if (emoji === this._icon) {
+          btn.style_class += " habit-emoji-btn-selected";
+        }
+        btn.connect("clicked", () => {
+          this._icon = emoji;
+          this._preview.text = emoji;
+          this._refreshEmojiChips();
+        });
+        row.add_child(btn);
+        count++;
+        if (count % 8 === 0) {
+          this._emojiGrid.add_child(row);
+          row = new St.BoxLayout({ style_class: "habit-emoji-row" });
+        }
+      }
+      if (count % 8 !== 0) this._emojiGrid.add_child(row);
+    }
+
+    _filterInlineEmojis() {
+      const query = readEntryText(this._emojiSearch).trim().toLowerCase();
+      if (!query) {
+        this._renderInlineEmojis(ALL_EMOJIS);
+        return;
+      }
+
+      const bySymbol = ALL_EMOJIS.filter((emoji) => emoji.includes(query));
+      const matchedCategoryNames = new Set();
+      for (const [alias, category] of Object.entries(EMOJI_CATEGORY_ALIASES)) {
+        if (alias.includes(query) || query.includes(alias)) {
+          matchedCategoryNames.add(category);
+        }
+      }
+
+      const byCategory = [];
+      for (const [categoryName, emojis] of Object.entries(EMOJI_CATEGORIES)) {
+        if (
+          categoryName.toLowerCase().includes(query) ||
+          matchedCategoryNames.has(categoryName)
+        ) {
+          byCategory.push(...emojis);
+        }
+      }
+
+      const filtered = [...new Set([...bySymbol, ...byCategory])];
+      this._renderInlineEmojis(filtered.length > 0 ? filtered : ALL_EMOJIS);
+    }
+
+    _toggleEmojiPicker() {
+      this._emojiPickerExpanded = !this._emojiPickerExpanded;
+      this._emojiSearch.visible = this._emojiPickerExpanded;
+      this._emojiScroll.visible = this._emojiPickerExpanded;
+
+      if (this._emojiPickerExpanded) this._filterInlineEmojis();
+
+      for (const trigger of this._emojiPickerTriggers) {
+        trigger.label = this._emojiPickerExpanded
+          ? "Hide Icon Picker"
+          : trigger.style_class.includes("habit-more-emojis-btn")
+            ? "More Icons"
+            : "✏️  Change Icon";
+      }
     }
 
     _bindEmojiPickerTrigger(button) {
-      button.connect("clicked", () => this._openEmojiPicker());
-      button.connect("button-release-event", () => {
-        this._openEmojiPicker();
-        return Clutter.EVENT_STOP;
-      });
+      this._emojiPickerTriggers.push(button);
+      button.connect("clicked", () => this._toggleEmojiPicker());
     }
 
     _chunkEmojis(emojis, chunkSize) {
@@ -662,8 +788,24 @@ const HabitDialog = GObject.registerClass(
       return chunks;
     }
 
+    _styleDialogButton(buttonRef, styleClasses) {
+      let target = buttonRef?.button ?? buttonRef?.actor ?? buttonRef ?? null;
+
+      if (typeof target?.add_style_class_name !== "function") {
+        const layout = this.buttonLayout ?? this._buttonLayout;
+        if (layout?.get_children) {
+          const children = layout.get_children();
+          if (children.length > 0) target = children[children.length - 1];
+        }
+      }
+
+      if (typeof target?.add_style_class_name !== "function") return;
+      for (const styleClass of styleClasses)
+        target.add_style_class_name(styleClass);
+    }
+
     _save() {
-      const name = this._entry.get_text().trim();
+      const name = readEntryText(this._entry).trim();
       if (!name) return;
       const habit = this._habit ?? newHabit(name, this._icon, this._color);
       habit.name = name;
@@ -907,12 +1049,18 @@ const HabitIndicator = GObject.registerClass(
       const addBtn = new St.Button({
         label: "+",
         style_class: "habit-icon-button",
+        reactive: true,
+        can_focus: true,
+        track_hover: true,
       });
       addBtn.connect("clicked", () => this._openEdit(null));
       headerBox.add_child(addBtn);
       const menuBtn = new St.Button({
         label: "⋮",
         style_class: "habit-icon-button",
+        reactive: true,
+        can_focus: true,
+        track_hover: true,
       });
       menuBtn.connect("clicked", () => this._openSettingsMenu());
       headerBox.add_child(menuBtn);
@@ -965,7 +1113,7 @@ const HabitIndicator = GObject.registerClass(
         this._createStatItem("🔥", totalStreak, "Total Streak"),
       );
       statsBox.add_child(
-        this._createStatItem("✓", completedToday, "Completed Today"),
+        this._createStatItem("✔️", completedToday, "Completed Today"),
       );
       statsBox.add_child(
         this._createStatItem("📊", totalHabits, "Total Habits"),
@@ -1050,6 +1198,9 @@ const HabitIndicator = GObject.registerClass(
         style: doneToday
           ? `background: ${colorValue}; border-color: ${colorValue};`
           : "",
+        reactive: true,
+        can_focus: true,
+        track_hover: true,
       });
       done.set_child(
         doneToday
@@ -1061,7 +1212,13 @@ const HabitIndicator = GObject.registerClass(
         this._saveAndRefresh();
       });
 
-      const more = new St.Button({ label: "⋮", style_class: "habit-more" });
+      const more = new St.Button({
+        label: "⋮",
+        style_class: "habit-more",
+        reactive: true,
+        can_focus: true,
+        track_hover: true,
+      });
       more.connect("clicked", () => this._openContext(habit));
 
       const actionBox = new St.BoxLayout({
@@ -1072,7 +1229,7 @@ const HabitIndicator = GObject.registerClass(
       actionBox.add_child(more);
       item.add_child(actionBox);
 
-      item.connect("activate", () => new HistoryDialog(habit).open());
+      item.connect("activate", () => this._openHistory(habit));
       this.menu.addMenuItem(item);
     }
 
@@ -1088,7 +1245,7 @@ const HabitIndicator = GObject.registerClass(
       [
         ["✏️  Edit", () => this._openEdit(habit)],
         ["🗑️  Delete", () => this._delete(habit)],
-        ["📅  View History", () => new HistoryDialog(habit).open()],
+        ["📅  View History", () => this._openHistory(habit)],
       ].forEach(([label, fn]) => {
         const b = new St.Button({
           label,
@@ -1155,15 +1312,30 @@ const HabitIndicator = GObject.registerClass(
     }
 
     _openEdit(habit) {
-      new HabitDialog({
-        habit,
-        onSave: (saved) => {
-          const i = this._habits.findIndex((h) => h.id === saved.id);
-          if (i >= 0) this._habits[i] = saved;
-          else this._habits.push(saved);
-          this._saveAndRefresh();
-        },
-      }).open();
+      try {
+        new HabitDialog({
+          habit,
+          onSave: (saved) => this._upsertHabit(saved),
+        }).open();
+      } catch (e) {
+        logError(e, "Habit Streak Tracker: failed to open Add/Edit dialog");
+        Main.notify("Habit Tracker", "Failed to open dialog. Check logs.");
+      }
+    }
+
+    _openHistory(habit) {
+      if (this.menu?.isOpen) this.menu.close();
+      GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+        new HistoryDialog(habit).open();
+        return GLib.SOURCE_REMOVE;
+      });
+    }
+
+    _upsertHabit(saved) {
+      const i = this._habits.findIndex((h) => h.id === saved.id);
+      if (i >= 0) this._habits[i] = saved;
+      else this._habits.push(saved);
+      this._saveAndRefresh();
     }
 
     _delete(habit) {
