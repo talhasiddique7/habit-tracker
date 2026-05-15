@@ -17,10 +17,224 @@ import {
   completedTodayCount,
   isDoneToday,
 } from "./lib/HabitService.js";
-import { monthMatrix } from "./lib/DateUtils.js";
+import { monthMatrix, todayKey } from "./lib/DateUtils.js";
 
-const COLORS = ["blue", "green", "orange", "pink", "purple", "red"];
-const EMOJIS = ["💧", "📚", "🏃", "🧘", "❤️", "🔥", "🎯", "☕", "🧠", "✍️"];
+const PRESET_COLORS = [
+  { name: "blue", value: "#3b82f6" },
+  { name: "green", value: "#22c55e" },
+  { name: "teal", value: "#14b8a6" },
+  { name: "orange", value: "#f97316" },
+  { name: "yellow", value: "#eab308" },
+  { name: "red", value: "#ef4444" },
+  { name: "pink", value: "#ec4899" },
+  { name: "purple", value: "#8b5cf6" },
+  { name: "indigo", value: "#6366f1" },
+  { name: "gray", value: "#6b7280" },
+];
+
+const EMOJI_CATEGORIES = {
+  Daily: [
+    "💧",
+    "☕",
+    "🛌",
+    "💊",
+    "🌙",
+    "🧴",
+    "⏰",
+    "🚿",
+    "🧹",
+    "🪥",
+    "🧺",
+    "🧼",
+  ],
+  Health: [
+    "🏃",
+    "🚶",
+    "💪",
+    "🧘",
+    "🏊",
+    "🚴",
+    "🤸",
+    "🏋️",
+    "🥗",
+    "🍎",
+    "🥕",
+    "🫗",
+  ],
+  Learning: [
+    "📚",
+    "📖",
+    "✍️",
+    "🎓",
+    "🧠",
+    "💡",
+    "🧪",
+    "🎯",
+    "📝",
+    "🗣️",
+    "🔬",
+    "📒",
+  ],
+  Work: [
+    "💼",
+    "🧑‍💻",
+    "📊",
+    "📧",
+    "🗂️",
+    "✅",
+    "📅",
+    "📌",
+    "🧾",
+    "📎",
+    "📞",
+    "🖨️",
+  ],
+  Mindfulness: [
+    "🙏",
+    "🌿",
+    "🕯️",
+    "🌸",
+    "✨",
+    "🫶",
+    "📿",
+    "🌈",
+    "😌",
+    "🫁",
+    "🌞",
+    "🧠",
+  ],
+  Home: [
+    "🏠",
+    "🛒",
+    "🍳",
+    "🧽",
+    "🧹",
+    "🪴",
+    "🧺",
+    "🗑️",
+    "🔧",
+    "🛠️",
+    "🚪",
+    "🛏️",
+  ],
+  Social: [
+    "❤️",
+    "🤝",
+    "👨‍👩‍👧‍👦",
+    "📞",
+    "💬",
+    "🎁",
+    "🎉",
+    "🙌",
+    "🥳",
+    "🫂",
+    "👥",
+    "📸",
+  ],
+  Finance: [
+    "💰",
+    "💳",
+    "🏦",
+    "📈",
+    "📉",
+    "🧾",
+    "🪙",
+    "💸",
+    "💵",
+    "📊",
+    "🧮",
+    "📌",
+  ],
+  Creative: [
+    "🎨",
+    "🎵",
+    "🎸",
+    "📷",
+    "✂️",
+    "🖌️",
+    "🎬",
+    "🎤",
+    "🧵",
+    "🪡",
+    "📝",
+    "🎭",
+  ],
+  Fun: ["🎮", "⚽", "🏸", "🏆", "🎲", "🎯", "🚀", "🌟", "⭐", "🎪", "🧩", "🏕️"],
+};
+
+const ALL_EMOJIS = [...new Set(Object.values(EMOJI_CATEGORIES).flat())];
+const EMOJI_CATEGORY_ALIASES = {
+  health: "Health",
+  fitness: "Health",
+  exercise: "Health",
+  workout: "Health",
+  study: "Learning",
+  learning: "Learning",
+  school: "Learning",
+  work: "Work",
+  office: "Work",
+  focus: "Work",
+  mind: "Mindfulness",
+  meditation: "Mindfulness",
+  calm: "Mindfulness",
+  home: "Home",
+  house: "Home",
+  social: "Social",
+  family: "Social",
+  friends: "Social",
+  money: "Finance",
+  finance: "Finance",
+  budget: "Finance",
+  creative: "Creative",
+  art: "Creative",
+  fun: "Fun",
+  sport: "Fun",
+  daily: "Daily",
+};
+const QUICK_EMOJIS = [
+  "💧",
+  "☕",
+  "🛌",
+  "💊",
+  "🏃",
+  "💪",
+  "🧘",
+  "🚶",
+  "📚",
+  "✍️",
+  "🎯",
+  "🧠",
+  "💼",
+  "🧑‍💻",
+  "✅",
+  "📅",
+  "🙏",
+  "🌿",
+  "🍎",
+  "🥗",
+  "❤️",
+  "🤝",
+  "🏠",
+  "🛒",
+];
+const QUICK_EMOJI_ROW_SIZE = 7;
+const LEGACY_COLOR_VALUES = {
+  cyan: "#14b8a6",
+  emerald: "#22c55e",
+  amber: "#f97316",
+  lime: "#84cc16",
+  rose: "#ec4899",
+  violet: "#8b5cf6",
+  sky: "#3b82f6",
+};
+
+function getHabitColorValue(color) {
+  if (color?.startsWith("#")) return color;
+  const preset = PRESET_COLORS.find((c) => c.name === color);
+  if (preset) return preset.value;
+  if (color in LEGACY_COLOR_VALUES) return LEGACY_COLOR_VALUES[color];
+  return "#ec4899";
+}
 
 class ReminderScheduler {
   constructor(settings, store) {
@@ -33,13 +247,19 @@ class ReminderScheduler {
 
   start() {
     this._signals.push(
-      this._settings.connect("changed::reminder-enabled", () => this._reschedule()),
+      this._settings.connect("changed::reminder-enabled", () =>
+        this._reschedule(),
+      ),
     );
     this._signals.push(
-      this._settings.connect("changed::reminder-mode", () => this._reschedule()),
+      this._settings.connect("changed::reminder-mode", () =>
+        this._reschedule(),
+      ),
     );
     this._signals.push(
-      this._settings.connect("changed::reminder-time", () => this._reschedule()),
+      this._settings.connect("changed::reminder-time", () =>
+        this._reschedule(),
+      ),
     );
     this._reschedule();
   }
@@ -83,8 +303,11 @@ class ReminderScheduler {
     const reminderTime = this._settings.get_string("reminder-time");
     const parsed = this._parseReminderTime(reminderTime);
     if (!parsed) return;
-    if (now.getHours() !== parsed.hours || now.getMinutes() !== parsed.minutes) return;
-    this._notifyIfNeeded(`${today}|before-end-of-day|${parsed.hours}:${parsed.minutes}`);
+    if (now.getHours() !== parsed.hours || now.getMinutes() !== parsed.minutes)
+      return;
+    this._notifyIfNeeded(
+      `${today}|before-end-of-day|${parsed.hours}:${parsed.minutes}`,
+    );
   }
 
   _notifyIfNeeded(marker) {
@@ -117,6 +340,115 @@ class ReminderScheduler {
   }
 }
 
+const EmojiPickerPopup = GObject.registerClass(
+  class EmojiPickerPopup extends ModalDialog.ModalDialog {
+    constructor(currentEmoji, onSelect) {
+      super({ styleClass: "habit-modal" });
+      this._onSelect = onSelect;
+      this._currentEmoji = currentEmoji;
+
+      const box = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-emoji-picker-dialog",
+      });
+      this.contentLayout.add_child(box);
+
+      box.add_child(
+        new St.Label({
+          text: "Choose Icon",
+          style_class: "habit-dialog-title",
+        }),
+      );
+
+      this._searchEntry = new St.Entry({
+        hint_text: "Search emojis...",
+        can_focus: true,
+        style_class: "habit-emoji-search",
+        x_expand: true,
+      });
+      this._searchEntry.connect("text-changed", () => this._filterEmojis());
+      box.add_child(this._searchEntry);
+
+      const scrollBox = new St.ScrollView({
+        style_class: "habit-emoji-scroll",
+        x_expand: true,
+        y_expand: true,
+      });
+      this._emojiGrid = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-emoji-grid",
+      });
+      scrollBox.add_child(this._emojiGrid);
+      box.add_child(scrollBox);
+
+      this._renderEmojis(ALL_EMOJIS);
+
+      this.addButton({
+        label: "Cancel",
+        action: () => this.close(),
+        key: Clutter.KEY_Escape,
+      });
+    }
+
+    _renderEmojis(emojis) {
+      this._emojiGrid.destroy_all_children();
+      let row = new St.BoxLayout({ style_class: "habit-emoji-row" });
+      let count = 0;
+      for (const emoji of emojis) {
+        const btn = new St.Button({
+          label: emoji,
+          style_class: "habit-emoji-btn",
+          x_expand: true,
+        });
+        if (emoji === this._currentEmoji) {
+          btn.style_class += " habit-emoji-btn-selected";
+        }
+        btn.connect("clicked", () => {
+          this._onSelect(emoji);
+          this.close();
+        });
+        row.add_child(btn);
+        count++;
+        if (count % 8 === 0) {
+          this._emojiGrid.add_child(row);
+          row = new St.BoxLayout({ style_class: "habit-emoji-row" });
+        }
+      }
+      if (count % 8 !== 0) {
+        this._emojiGrid.add_child(row);
+      }
+    }
+
+    _filterEmojis() {
+      const query = this._searchEntry.get_text().trim().toLowerCase();
+      if (!query) {
+        this._renderEmojis(ALL_EMOJIS);
+        return;
+      }
+      const bySymbol = ALL_EMOJIS.filter((emoji) => emoji.includes(query));
+      const matchedCategoryNames = new Set();
+      for (const [alias, category] of Object.entries(EMOJI_CATEGORY_ALIASES)) {
+        if (alias.includes(query) || query.includes(alias)) {
+          matchedCategoryNames.add(category);
+        }
+      }
+
+      const byCategory = [];
+      for (const [categoryName, emojis] of Object.entries(EMOJI_CATEGORIES)) {
+        if (
+          categoryName.toLowerCase().includes(query) ||
+          matchedCategoryNames.has(categoryName)
+        ) {
+          byCategory.push(...emojis);
+        }
+      }
+
+      const filtered = [...new Set([...bySymbol, ...byCategory])];
+      this._renderEmojis(filtered.length > 0 ? filtered : ALL_EMOJIS);
+    }
+  },
+);
+
 const HabitDialog = GObject.registerClass(
   class HabitDialog extends ModalDialog.ModalDialog {
     constructor({ habit = null, onSave }) {
@@ -124,13 +456,14 @@ const HabitDialog = GObject.registerClass(
       this._habit = habit;
       this._onSave = onSave;
       this._icon = habit?.icon ?? "❤️";
-      this._color = habit?.color ?? "pink";
+      this._color = habit?.color ?? "#ec4899";
 
       const box = new St.BoxLayout({
         vertical: true,
         style_class: "habit-dialog",
       });
       this.contentLayout.add_child(box);
+
       box.add_child(
         new St.Label({
           text: habit ? "Edit Habit" : "Add Habit",
@@ -138,60 +471,195 @@ const HabitDialog = GObject.registerClass(
         }),
       );
 
+      const previewBox = new St.BoxLayout({
+        style_class: "habit-preview-box",
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+      });
       this._preview = new St.Label({
         text: this._icon,
-        style_class: `habit-big-icon habit-color-${this._color}`,
+        style_class: "habit-big-icon",
       });
-      box.add_child(this._preview);
+      this._updatePreviewColor();
+      previewBox.add_child(this._preview);
+
+      const editIconBtn = new St.Button({
+        label: "✏️",
+        style_class: "habit-edit-icon-btn",
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+      });
+      editIconBtn.set_size(38, 38);
+      this._bindEmojiPickerTrigger(editIconBtn);
+      previewBox.add_child(editIconBtn);
+      box.add_child(previewBox);
 
       this._entry = new St.Entry({
         text: habit?.name ?? "",
         hint_text: "New Habit",
         can_focus: true,
         style_class: "habit-entry",
+        x_expand: true,
       });
       box.add_child(this._entry);
 
-      const emojiRow = new St.BoxLayout({ style_class: "habit-chip-row" });
-      for (const emoji of EMOJIS) {
-        const b = new St.Button({ label: emoji, style_class: "habit-chip" });
-        b.connect("clicked", () => {
-          this._icon = emoji;
-          this._refreshPreview();
-        });
-        emojiRow.add_child(b);
-      }
-      box.add_child(emojiRow);
-
-      const colorRow = new St.BoxLayout({ style_class: "habit-chip-row" });
-      for (const color of COLORS) {
+      const colorRow = new St.BoxLayout({
+        style_class: "habit-picker-row",
+        x_align: Clutter.ActorAlign.CENTER,
+      });
+      const colorLabel = new St.Label({
+        text: "🎨",
+        style_class: "habit-picker-label",
+      });
+      colorRow.add_child(colorLabel);
+      for (const color of PRESET_COLORS) {
         const b = new St.Button({
-          style_class: `habit-color-dot habit-color-${color}`,
+          style_class: `habit-color-dot habit-color-${color.name}`,
         });
+        b._colorValue = color.value;
+        if (this._color === color.name || this._color === color.value) {
+          b.style_class += " habit-color-dot-selected";
+        }
         b.connect("clicked", () => {
-          this._color = color;
-          this._refreshPreview();
+          this._color = color.value;
+          this._updatePreviewColor();
+          this._refreshColorDots(colorRow);
         });
         colorRow.add_child(b);
       }
+      this._quickColorRow = colorRow;
       box.add_child(colorRow);
 
-      this.addButton({
+      const emojiSection = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-picker-section",
+      });
+      this._quickEmojiRows = [];
+      this._chunkEmojis(QUICK_EMOJIS, QUICK_EMOJI_ROW_SIZE).forEach(
+        (emojiSet, rowIndex) => {
+          const emojiRow = new St.BoxLayout({
+            style_class: "habit-picker-row",
+            x_align: Clutter.ActorAlign.CENTER,
+          });
+          emojiRow.add_child(
+            new St.Label({
+              text: rowIndex === 0 ? "😀" : " ",
+              style_class:
+                `habit-picker-label ${rowIndex === 0 ? "" : "habit-picker-label-spacer"}`.trim(),
+            }),
+          );
+
+          for (const emoji of emojiSet) {
+            const b = new St.Button({
+              label: emoji,
+              style_class: "habit-chip",
+            });
+            b._emojiValue = emoji;
+            if (emoji === this._icon) {
+              b.style_class += " habit-chip-selected";
+            }
+            b.connect("clicked", () => {
+              this._icon = emoji;
+              this._preview.text = emoji;
+              this._refreshEmojiChips();
+            });
+            emojiRow.add_child(b);
+          }
+
+          if (rowIndex === 0) {
+            const moreEmojisBtn = new St.Button({
+              label: "•••",
+              style_class: "habit-more-emojis-btn",
+              reactive: true,
+              can_focus: true,
+              track_hover: true,
+            });
+            moreEmojisBtn.set_size(36, 32);
+            this._bindEmojiPickerTrigger(moreEmojisBtn);
+            emojiRow.add_child(moreEmojisBtn);
+          }
+
+          this._quickEmojiRows.push(emojiRow);
+          emojiSection.add_child(emojiRow);
+        },
+      );
+      box.add_child(emojiSection);
+
+      const cancelBtn = this.addButton({
         label: "Cancel",
         action: () => this.close(),
         key: Clutter.KEY_Escape,
       });
-      this.addButton({
+      cancelBtn.add_style_class_name("habit-secondary-button");
+      cancelBtn.add_style_class_name("habit-action-button");
+      const primaryBtn = this.addButton({
         label: habit ? "Save" : "Add Habit",
-        style_class: "habit-primary-button",
         action: () => this._save(),
         key: Clutter.KEY_Return,
       });
+      primaryBtn.add_style_class_name("habit-primary-button");
+      primaryBtn.add_style_class_name("habit-action-button");
     }
 
-    _refreshPreview() {
-      this._preview.text = this._icon;
-      this._preview.style_class = `habit-big-icon habit-color-${this._color}`;
+    _updatePreviewColor() {
+      const colorValue = getHabitColorValue(this._color);
+      this._preview.style = `background: ${colorValue};`;
+    }
+
+    _refreshColorDots(container) {
+      const dots = container
+        .get_children()
+        .filter((c) => c.style_class?.includes("habit-color-dot"));
+      dots.forEach((dot) => {
+        dot.style_class = dot.style_class.replace(
+          " habit-color-dot-selected",
+          "",
+        );
+        if (dot._colorValue === getHabitColorValue(this._color)) {
+          dot.style_class += " habit-color-dot-selected";
+        }
+      });
+    }
+
+    _refreshEmojiChips() {
+      this._quickEmojiRows.forEach((row) => {
+        const chips = row
+          .get_children()
+          .filter((c) => c.style_class?.includes("habit-chip"));
+        chips.forEach((chip) => {
+          chip.style_class = chip.style_class.replace(
+            " habit-chip-selected",
+            "",
+          );
+          if (chip._emojiValue === this._icon) {
+            chip.style_class += " habit-chip-selected";
+          }
+        });
+      });
+    }
+
+    _openEmojiPicker() {
+      new EmojiPickerPopup(this._icon, (emoji) => {
+        this._icon = emoji;
+        this._preview.text = emoji;
+        this._refreshEmojiChips();
+      }).open();
+    }
+
+    _bindEmojiPickerTrigger(button) {
+      button.connect("clicked", () => this._openEmojiPicker());
+      button.connect("button-release-event", () => {
+        this._openEmojiPicker();
+        return Clutter.EVENT_STOP;
+      });
+    }
+
+    _chunkEmojis(emojis, chunkSize) {
+      const chunks = [];
+      for (let i = 0; i < emojis.length; i += chunkSize) {
+        chunks.push(emojis.slice(i, i + chunkSize));
+      }
+      return chunks;
     }
 
     _save() {
@@ -211,61 +679,193 @@ const HistoryDialog = GObject.registerClass(
   class HistoryDialog extends ModalDialog.ModalDialog {
     constructor(habit) {
       super({ styleClass: "habit-modal" });
-      const now = new Date();
-      const title = new St.BoxLayout({ style_class: "habit-history-title" });
-      title.add_child(
-        new St.Label({
-          text: habit.icon,
-          style_class: `habit-history-icon habit-color-${habit.color}`,
-        }),
-      );
-      title.add_child(
-        new St.Label({
-          text: `${habit.name}  ·  ${currentStreak(habit)} day streak`,
-          style_class: "habit-history-name",
-        }),
-      );
-      this.contentLayout.add_child(title);
-      this.contentLayout.add_child(
-        new St.Label({
-          text: now.toLocaleString(undefined, {
-            month: "long",
-            year: "numeric",
-          }),
-          style_class: "habit-month",
-        }),
-      );
+      this._habit = habit;
+      this._viewDate = new Date();
 
-      const grid = new St.BoxLayout({
+      const box = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-history-dialog",
+      });
+      this.contentLayout.add_child(box);
+
+      const header = new St.BoxLayout({ style_class: "habit-history-header" });
+      this._iconLabel = new St.Label({
+        text: habit.icon,
+        style_class: "habit-history-icon",
+      });
+      this._updateIconColor();
+      header.add_child(this._iconLabel);
+
+      const titleBox = new St.BoxLayout({ vertical: true, x_expand: true });
+      this._nameLabel = new St.Label({
+        text: habit.name,
+        style_class: "habit-history-name",
+      });
+      titleBox.add_child(this._nameLabel);
+      this._streakLabel = new St.Label({
+        text: `${currentStreak(habit)} day streak`,
+        style_class: "habit-history-streak",
+      });
+      this._updateStreakColor();
+      titleBox.add_child(this._streakLabel);
+      header.add_child(titleBox);
+      box.add_child(header);
+
+      const navRow = new St.BoxLayout({
+        style_class: "habit-calendar-nav",
+        x_align: Clutter.ActorAlign.CENTER,
+      });
+      this._monthLabel = new St.Label({
+        text: this._viewDate.toLocaleString(undefined, {
+          month: "long",
+          year: "numeric",
+        }),
+        style_class: "habit-month",
+        x_expand: true,
+        x_align: Clutter.ActorAlign.CENTER,
+      });
+      navRow.add_child(this._monthLabel);
+
+      const prevBtn = new St.Button({
+        label: "‹",
+        style_class: "habit-nav-btn",
+      });
+      prevBtn.connect("clicked", () => {
+        this._viewDate.setMonth(this._viewDate.getMonth() - 1);
+        this._renderCalendar();
+      });
+      navRow.add_child(prevBtn);
+
+      const nextBtn = new St.Button({
+        label: "›",
+        style_class: "habit-nav-btn",
+      });
+      nextBtn.connect("clicked", () => {
+        this._viewDate.setMonth(this._viewDate.getMonth() + 1);
+        this._renderCalendar();
+      });
+      navRow.add_child(nextBtn);
+      box.add_child(navRow);
+
+      this._calendarBox = new St.BoxLayout({
         vertical: true,
         style_class: "habit-calendar",
       });
-      const week = new St.BoxLayout({ style_class: "habit-calendar-row" });
-      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((d) =>
-        week.add_child(new St.Label({ text: d, style_class: "habit-weekday" })),
+      box.add_child(this._calendarBox);
+
+      this._renderCalendar();
+
+      const statsRow = new St.BoxLayout({
+        style_class: "habit-history-stats",
+        x_align: Clutter.ActorAlign.CENTER,
+      });
+      const completedCount = habit.completedDates.length;
+      statsRow.add_child(
+        new St.Label({
+          text: `✓ ${completedCount} completed`,
+          style_class: "habit-stat-label",
+        }),
       );
-      grid.add_child(week);
-      const days = monthMatrix(now.getFullYear(), now.getMonth());
-      for (let r = 0; r < 6; r++) {
-        const row = new St.BoxLayout({ style_class: "habit-calendar-row" });
-        for (let c = 0; c < 7; c++) {
-          const item = days[r * 7 + c];
-          const done = habit.completedDates.includes(item.key);
-          row.add_child(
-            new St.Label({
-              text: String(item.day),
-              style_class: `habit-day ${item.currentMonth ? "" : "habit-muted"} ${done ? `habit-day-done habit-color-${habit.color}` : ""}`,
-            }),
-          );
-        }
-        grid.add_child(row);
-      }
-      this.contentLayout.add_child(grid);
+      statsRow.add_child(
+        new St.Label({
+          text: ` Best: ${bestStreak(habit)} days`,
+          style_class: "habit-stat-label",
+        }),
+      );
+      box.add_child(statsRow);
+
       this.addButton({
         label: "Close",
         action: () => this.close(),
         key: Clutter.KEY_Escape,
       });
+    }
+
+    _updateIconColor() {
+      const colorValue = getHabitColorValue(this._habit.color);
+      this._iconLabel.style = `background: ${colorValue};`;
+    }
+
+    _updateStreakColor() {
+      const colorValue = getHabitColorValue(this._habit.color);
+      this._streakLabel.style = `color: ${colorValue};`;
+    }
+
+    _renderCalendar() {
+      this._calendarBox.destroy_all_children();
+      this._monthLabel.text = this._viewDate.toLocaleString(undefined, {
+        month: "long",
+        year: "numeric",
+      });
+
+      const startWeekOnSunday = this._habit?.startWeekOnSunday ?? false;
+      const weekdays = startWeekOnSunday
+        ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+      const weekHeader = new St.BoxLayout({
+        style_class: "habit-calendar-row",
+      });
+      weekdays.forEach((d) =>
+        weekHeader.add_child(
+          new St.Label({ text: d, style_class: "habit-weekday" }),
+        ),
+      );
+      this._calendarBox.add_child(weekHeader);
+
+      const year = this._viewDate.getFullYear();
+      const month = this._viewDate.getMonth();
+      const days = monthMatrix(year, month, startWeekOnSunday);
+
+      const today = todayKey();
+      for (let r = 0; r < 6; r++) {
+        const row = new St.BoxLayout({ style_class: "habit-calendar-row" });
+        for (let c = 0; c < 7; c++) {
+          const item = days[r * 7 + c];
+          if (!item) {
+            row.add_child(new St.Label({ text: "", style_class: "habit-day" }));
+            continue;
+          }
+          const done = this._habit.completedDates.includes(item.key);
+          const isToday = item.key === today;
+          let dayClass = "habit-day";
+          if (!item.currentMonth) dayClass += " habit-muted";
+          if (done) dayClass += " habit-day-done";
+          if (isToday && !done) dayClass += " habit-day-today";
+
+          const dayLabel = new St.Label({
+            text: String(item.day),
+            style_class: dayClass,
+          });
+          if (done) {
+            const colorValue = getHabitColorValue(this._habit.color);
+            dayLabel.style = `background: ${colorValue}; color: white;`;
+          }
+          row.add_child(dayLabel);
+        }
+        this._calendarBox.add_child(row);
+      }
+
+      const legend = new St.BoxLayout({
+        style_class: "habit-calendar-legend",
+        x_align: Clutter.ActorAlign.CENTER,
+      });
+      const completedDot = new St.Widget({
+        style_class: "habit-legend-dot",
+        style: `background: ${getHabitColorValue(this._habit.color)};`,
+      });
+      legend.add_child(completedDot);
+      legend.add_child(
+        new St.Label({ text: "Completed", style_class: "habit-legend-label" }),
+      );
+      const missedDot = new St.Widget({
+        style_class: "habit-legend-dot habit-legend-missed",
+      });
+      legend.add_child(missedDot);
+      legend.add_child(
+        new St.Label({ text: "Missed", style_class: "habit-legend-label" }),
+      );
+      this._calendarBox.add_child(legend);
     }
   },
 );
@@ -279,11 +879,11 @@ const HabitIndicator = GObject.registerClass(
       this._store = new HabitStore(extension.uuid);
       this._habits = this._store.load();
 
-      this._box = new St.BoxLayout({ style_class: "habit-panel" });
-      this._box.add_child(new St.Label({ text: "🔥" }));
-      this._count = new St.Label({ text: "0" });
-      this._box.add_child(this._count);
-      this.add_child(this._box);
+      this._indicatorLabel = new St.Label({
+        text: "🏁 0",
+        style_class: "habit-panel-label",
+      });
+      this.add_child(this._indicatorLabel);
       this._buildMenu();
     }
 
@@ -294,56 +894,112 @@ const HabitIndicator = GObject.registerClass(
 
     _buildMenu() {
       this.menu.removeAll();
-      const head = new PopupMenu.PopupBaseMenuItem({
-        reactive: false,
+
+      const headerBox = new St.BoxLayout({
         style_class: "habit-header",
+        x_expand: true,
       });
-      head.add_child(
-        new St.Label({ text: "Habit Streaks", style_class: "habit-title" }),
+      headerBox.add_child(
+        new St.Label({ text: "Habit Tracker", style_class: "habit-title" }),
       );
       const spacer = new St.Widget({ x_expand: true });
-      head.add_child(spacer);
-      const add = new St.Button({
+      headerBox.add_child(spacer);
+      const addBtn = new St.Button({
         label: "+",
         style_class: "habit-icon-button",
       });
-      add.connect("clicked", () => this._openEdit(null));
-      head.add_child(add);
-      this.menu.addMenuItem(head);
+      addBtn.connect("clicked", () => this._openEdit(null));
+      headerBox.add_child(addBtn);
+      const menuBtn = new St.Button({
+        label: "⋮",
+        style_class: "habit-icon-button",
+      });
+      menuBtn.connect("clicked", () => this._openSettingsMenu());
+      headerBox.add_child(menuBtn);
+
+      const headerItem = new PopupMenu.PopupBaseMenuItem({
+        reactive: false,
+        style_class: "habit-header-item",
+      });
+      headerItem.add_child(headerBox);
+      this.menu.addMenuItem(headerItem);
 
       const visible = this._settings.get_boolean("show-completed")
         ? this._habits
         : this._habits.filter((h) => !isDoneToday(h));
+
       if (!visible.length) {
         const empty = new PopupMenu.PopupBaseMenuItem({
           reactive: false,
           style_class: "habit-empty",
         });
         empty.add_child(
-          new St.Label({ text: "No habits yet. Press + to create one." }),
+          new St.Label({
+            text: "No habits yet. Press + to create one.",
+            x_align: Clutter.ActorAlign.CENTER,
+            x_expand: true,
+          }),
         );
         this.menu.addMenuItem(empty);
       }
       visible.forEach((h) => this._addHabitRow(h));
 
       this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-      const stats = new PopupMenu.PopupBaseMenuItem({
-        reactive: false,
-        style_class: "habit-stats",
+
+      const statsBox = new St.BoxLayout({
+        style_class: "habit-stats-bar",
+        x_align: Clutter.ActorAlign.CENTER,
       });
-      stats.add_child(
-        new St.Label({ text: `✓ ${completedTodayCount(this._habits)} today` }),
+      const totalStreak = this._habits.reduce(
+        (m, h) => Math.max(m, currentStreak(h)),
+        0,
       );
-      stats.add_child(
-        new St.Label({
-          text: `• ${this._habits.length} habits`,
-          x_expand: true,
-        }),
+      const completedToday = completedTodayCount(this._habits);
+      const totalHabits = this._habits.length;
+      const bestStreakVal = this._habits.reduce(
+        (m, h) => Math.max(m, bestStreak(h)),
+        0,
       );
-      this.menu.addMenuItem(stats);
-      this._count.text = String(
-        this._habits.reduce((m, h) => Math.max(m, currentStreak(h)), 0),
+
+      statsBox.add_child(
+        this._createStatItem("🔥", totalStreak, "Total Streak"),
       );
+      statsBox.add_child(
+        this._createStatItem("✓", completedToday, "Completed Today"),
+      );
+      statsBox.add_child(
+        this._createStatItem("📊", totalHabits, "Total Habits"),
+      );
+      statsBox.add_child(
+        this._createStatItem("🏆", bestStreakVal, "Best Streak"),
+      );
+
+      const statsItem = new PopupMenu.PopupBaseMenuItem({
+        reactive: false,
+        style_class: "habit-stats-item",
+      });
+      statsItem.add_child(statsBox);
+      this.menu.addMenuItem(statsItem);
+
+      this._indicatorLabel.text = `🔥 ${totalStreak}`;
+    }
+
+    _createStatItem(icon, value, label) {
+      const box = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-stat-box",
+        x_expand: true,
+      });
+      box.add_child(
+        new St.Label({ text: icon, style_class: "habit-stat-icon" }),
+      );
+      box.add_child(
+        new St.Label({ text: String(value), style_class: "habit-stat-value" }),
+      );
+      box.add_child(
+        new St.Label({ text: label, style_class: "habit-stat-label-small" }),
+      );
+      return box;
     }
 
     _addHabitRow(habit) {
@@ -351,35 +1007,71 @@ const HabitIndicator = GObject.registerClass(
         reactive: true,
         style_class: "habit-row",
       });
-      item.add_child(
-        new St.Label({
-          text: habit.icon,
-          style_class: `habit-list-icon habit-color-${habit.color}`,
-        }),
-      );
-      const textBox = new St.BoxLayout({ vertical: true, x_expand: true });
+
+      const colorValue = getHabitColorValue(habit.color);
+      const iconBox = new St.BoxLayout({
+        style_class: "habit-icon-box",
+        style: `background: ${colorValue};`,
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+      });
+      const iconLabel = new St.Label({
+        text: habit.icon,
+        style_class: "habit-list-icon",
+        x_align: Clutter.ActorAlign.CENTER,
+        y_align: Clutter.ActorAlign.CENTER,
+        x_expand: true,
+        y_expand: true,
+      });
+      iconBox.add_child(iconLabel);
+      item.add_child(iconBox);
+
+      const textBox = new St.BoxLayout({
+        vertical: true,
+        x_expand: true,
+        y_align: Clutter.ActorAlign.CENTER,
+      });
       textBox.add_child(
         new St.Label({ text: habit.name, style_class: "habit-name" }),
       );
+      const streakText = currentStreak(habit);
       textBox.add_child(
         new St.Label({
-          text: `${currentStreak(habit)} day streak · best ${bestStreak(habit)}`,
-          style_class: `habit-streak habit-text-${habit.color}`,
+          text: `${streakText} day streak`,
+          style_class: "habit-streak",
+          style: `color: ${colorValue};`,
         }),
       );
       item.add_child(textBox);
+
+      const doneToday = isDoneToday(habit);
       const done = new St.Button({
-        label: isDoneToday(habit) ? "✓" : "○",
-        style_class: `habit-done ${isDoneToday(habit) ? `habit-color-${habit.color}` : ""}`,
+        style_class: `habit-done ${doneToday ? "habit-done-active" : "habit-done-idle"}`,
+        style: doneToday
+          ? `background: ${colorValue}; border-color: ${colorValue};`
+          : "",
       });
+      done.set_child(
+        doneToday
+          ? new St.Label({ text: "✓", style_class: "habit-done-glyph" })
+          : new St.Widget({ style_class: "habit-done-dot" }),
+      );
       done.connect("clicked", () => {
         toggleToday(habit);
         this._saveAndRefresh();
       });
-      item.add_child(done);
+
       const more = new St.Button({ label: "⋮", style_class: "habit-more" });
-      item.add_child(more);
       more.connect("clicked", () => this._openContext(habit));
+
+      const actionBox = new St.BoxLayout({
+        style_class: "habit-row-actions",
+        y_align: Clutter.ActorAlign.CENTER,
+      });
+      actionBox.add_child(done);
+      actionBox.add_child(more);
+      item.add_child(actionBox);
+
       item.connect("activate", () => new HistoryDialog(habit).open());
       this.menu.addMenuItem(item);
     }
@@ -391,10 +1083,12 @@ const HabitIndicator = GObject.registerClass(
         style_class: "habit-context",
       });
       dialog.contentLayout.add_child(box);
+
+      const colorValue = getHabitColorValue(habit.color);
       [
-        ["✎  Edit", () => this._openEdit(habit)],
-        ["🗑  Delete", () => this._delete(habit)],
-        ["↺  View History", () => new HistoryDialog(habit).open()],
+        ["✏️  Edit", () => this._openEdit(habit)],
+        ["🗑️  Delete", () => this._delete(habit)],
+        ["📅  View History", () => new HistoryDialog(habit).open()],
       ].forEach(([label, fn]) => {
         const b = new St.Button({
           label,
@@ -402,12 +1096,56 @@ const HabitIndicator = GObject.registerClass(
             ? "habit-danger-row"
             : "habit-context-row",
         });
+        if (!label.includes("Delete")) {
+          b.style = `border-left: 3px solid ${colorValue};`;
+        }
         b.connect("clicked", () => {
           dialog.close();
           fn();
         });
         box.add_child(b);
       });
+
+      dialog.addButton({
+        label: "Close",
+        action: () => dialog.close(),
+        key: Clutter.KEY_Escape,
+      });
+      dialog.open();
+    }
+
+    _openSettingsMenu() {
+      const dialog = new ModalDialog.ModalDialog({ styleClass: "habit-modal" });
+      const box = new St.BoxLayout({
+        vertical: true,
+        style_class: "habit-context",
+      });
+      dialog.contentLayout.add_child(box);
+
+      const showCompleted = this._settings.get_boolean("show-completed");
+      const toggleBtn = new St.Button({
+        label: showCompleted
+          ? "✓ Show completed habits"
+          : "○ Show completed habits",
+        style_class: "habit-context-row",
+      });
+      toggleBtn.connect("clicked", () => {
+        this._settings.set_boolean("show-completed", !showCompleted);
+        dialog.close();
+        this._buildMenu();
+      });
+      box.add_child(toggleBtn);
+
+      const settingsBtn = new St.Button({
+        label: "⚙️  Open Settings",
+        style_class: "habit-context-row",
+      });
+      settingsBtn.connect("clicked", () => {
+        dialog.close();
+        this._extension.openPreferences();
+      });
+      box.add_child(settingsBtn);
+
       dialog.addButton({
         label: "Close",
         action: () => dialog.close(),
@@ -439,7 +1177,8 @@ export default class HabitStreakTrackerExtension extends Extension {
   enable() {
     try {
       const stylesheetFile = this.dir.get_child("stylesheet.css");
-      if (stylesheetFile.query_exists(null)) this._loadStylesheet(stylesheetFile);
+      if (stylesheetFile.query_exists(null))
+        this._loadStylesheet(stylesheetFile);
     } catch (e) {
       console.error(
         `[Habit Streak Tracker] Failed to load stylesheet: ${e.message}`,
@@ -513,8 +1252,11 @@ export default class HabitStreakTrackerExtension extends Extension {
     }
 
     if (backend === "theme-context") {
-      const theme = St.ThemeContext?.get_for_stage?.(global.stage)?.get_theme?.();
-      if (theme?.unload_stylesheet) theme.unload_stylesheet(this._stylesheet.file);
+      const theme = St.ThemeContext?.get_for_stage?.(
+        global.stage,
+      )?.get_theme?.();
+      if (theme?.unload_stylesheet)
+        theme.unload_stylesheet(this._stylesheet.file);
       return;
     }
 

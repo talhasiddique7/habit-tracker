@@ -1,47 +1,625 @@
-.habit-panel { spacing: 6px; padding: 2px 8px; border-radius: 14px; background: rgba(255,255,255,0.08); }
-.habit-header { padding: 14px 14px 8px; }
-.habit-title { font-size: 16px; font-weight: 800; }
-.habit-icon-button, .habit-more { border-radius: 999px; padding: 4px 10px; background: transparent; font-size: 20px; }
-.habit-icon-button:hover, .habit-more:hover { background: rgba(255,255,255,0.10); }
-.habit-row { margin: 3px 10px; padding: 10px 8px; border-radius: 16px; background: rgba(255,255,255,0.06); }
-.habit-row:hover { background: rgba(255,255,255,0.11); }
-.habit-list-icon { min-width: 38px; min-height: 38px; border-radius: 12px; text-align: center; padding-top: 8px; font-size: 20px; margin-right: 12px; }
-.habit-name { font-weight: 700; font-size: 14px; }
-.habit-streak { font-size: 12px; margin-top: 2px; }
-.habit-done { min-width: 30px; min-height: 30px; border-radius: 999px; font-weight: 800; margin-left: 8px; }
-.habit-stats { padding: 8px 14px 12px; color: #c9c9d1; spacing: 12px; }
-.habit-empty { padding: 18px; color: #a9a9b1; }
-.habit-modal { background-color: transparent; }
-.habit-dialog, .habit-context { min-width: 330px; padding: 22px; border-radius: 24px; background: rgba(22,22,25,0.96); border: 1px solid rgba(255,255,255,0.12); }
-.habit-dialog-title { font-size: 18px; font-weight: 800; text-align: center; margin-bottom: 14px; }
-.habit-big-icon { width: 72px; height: 72px; border-radius: 24px; text-align: center; font-size: 36px; padding-top: 16px; margin: 0 auto 18px; }
-.habit-entry { padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.08); margin-bottom: 12px; }
-.habit-chip-row { spacing: 9px; margin-bottom: 12px; }
-.habit-chip { min-width: 32px; min-height: 32px; border-radius: 999px; background: rgba(255,255,255,0.08); }
-.habit-color-dot { min-width: 24px; min-height: 24px; border-radius: 999px; }
-.habit-primary-button { background: #ef3f7c; color: white; border-radius: 12px; font-weight: 800; }
-.habit-context-row, .habit-danger-row { padding: 12px; border-radius: 12px; text-align: left; background: rgba(255,255,255,0.06); margin-bottom: 8px; }
-.habit-danger-row { color: #ff5c70; }
-.habit-history-title { spacing: 12px; padding: 8px; }
-.habit-history-icon { min-width: 42px; min-height: 42px; border-radius: 14px; text-align: center; padding-top: 9px; font-size: 20px; }
-.habit-history-name { font-size: 17px; font-weight: 800; padding-top: 9px; }
-.habit-month { margin: 12px 0; font-weight: 700; }
-.habit-calendar { padding: 8px; border-radius: 18px; background: rgba(255,255,255,0.06); }
-.habit-calendar-row { spacing: 6px; margin-bottom: 6px; }
-.habit-weekday, .habit-day { width: 34px; text-align: center; }
-.habit-weekday { color: #aaaab4; font-size: 12px; }
-.habit-day { border-radius: 999px; padding: 7px 0; }
-.habit-day-done { color: white; font-weight: 800; }
-.habit-muted { color: #777780; }
-.habit-color-blue { background: #2f80ed; }
-.habit-color-green { background: #61c454; }
-.habit-color-orange { background: #ff9f3f; }
-.habit-color-pink { background: #ef3f7c; }
-.habit-color-purple { background: #9b5de5; }
-.habit-color-red { background: #ff5c5c; }
-.habit-text-blue { color: #4f9cff; }
-.habit-text-green { color: #71da68; }
-.habit-text-orange { color: #ffb15e; }
-.habit-text-pink { color: #ff6aa0; }
-.habit-text-purple { color: #b77cff; }
-.habit-text-red { color: #ff7777; }
+/* Panel Indicator */
+.habit-panel-label {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  padding: 0 2px;
+}
+
+/* Header */
+.habit-header-item {
+  padding: 12px 16px 8px;
+}
+
+.habit-header {
+  spacing: 10px;
+}
+
+.habit-header-badge {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  text-align: center;
+  padding-top: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.22);
+  border: 1px solid rgba(147, 197, 253, 0.42);
+}
+
+.habit-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.habit-icon-button {
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 18px;
+  transition: background 0.15s ease;
+}
+
+.habit-icon-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Habit Rows */
+.habit-row {
+  margin: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  spacing: 12px;
+  transition: background 0.15s ease;
+}
+
+.habit-row:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.habit-icon-box {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 13px;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.habit-list-icon {
+  font-size: 21px;
+  padding-top: 0;
+}
+
+.habit-name {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.2px;
+}
+
+.habit-streak {
+  font-size: 12px;
+  margin-top: 1px;
+  font-weight: 500;
+}
+
+.habit-done {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  transition: all 0.15s ease;
+}
+
+.habit-done:hover {
+  border-color: rgba(255, 255, 255, 0.46);
+}
+
+.habit-done-active {
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.habit-done-idle {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.habit-done-idle:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+.habit-done-glyph {
+  font-size: 14px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.habit-done-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.46);
+}
+
+.habit-row-actions {
+  spacing: 6px;
+  margin-left: 2px;
+}
+
+.habit-more {
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 999px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.54);
+  text-align: center;
+}
+
+.habit-more:hover {
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(255, 255, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.20);
+}
+
+/* Stats Bar */
+.habit-stats-item {
+  padding: 10px 16px 14px;
+}
+
+.habit-stats-bar {
+  spacing: 10px;
+}
+
+.habit-stat-box {
+  spacing: 4px;
+  padding: 10px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 74px;
+}
+
+.habit-stat-icon {
+  font-size: 20px;
+  text-align: center;
+}
+
+.habit-stat-value {
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.habit-stat-label-small {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  font-weight: 500;
+}
+
+/* Empty State */
+.habit-empty {
+  padding: 24px;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 14px;
+}
+
+/* Modal Dialog Base */
+.habit-modal {
+  background-color: transparent;
+}
+
+/* Dialog Container */
+.habit-dialog {
+  min-width: 400px;
+  padding: 30px;
+  border-radius: 24px;
+  background: rgba(24, 27, 34, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.42);
+  spacing: 16px;
+}
+
+.habit-dialog-title {
+  font-size: 22px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.4px;
+}
+
+/* Preview Box */
+.habit-preview-box {
+  spacing: 12px;
+  padding: 4px 0 2px;
+}
+
+.habit-big-icon {
+  width: 86px;
+  height: 86px;
+  border-radius: 24px;
+  text-align: center;
+  font-size: 40px;
+  padding-top: 20px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.habit-edit-icon-btn {
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 16px;
+  margin: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.habit-edit-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Entry */
+.habit-entry {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.habit-entry:focus {
+  border-color: rgba(255, 255, 255, 0.20);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Picker Rows */
+.habit-picker-row {
+  spacing: 6px;
+  padding: 6px 0;
+}
+
+.habit-picker-section {
+  spacing: 0;
+}
+
+.habit-picker-label {
+  font-size: 16px;
+  min-width: 28px;
+  text-align: center;
+}
+
+.habit-picker-label-spacer {
+  opacity: 0;
+}
+
+/* Color Dots */
+.habit-color-dot {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.habit-color-dot:hover {
+  transform: scale(1.1);
+}
+
+.habit-color-dot-selected {
+  border-color: white;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+/* Emoji Chips */
+.habit-chip {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.10);
+  font-size: 17px;
+  transition: all 0.15s ease;
+}
+
+.habit-chip:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(1.05);
+}
+
+.habit-chip-selected {
+  background: rgba(255, 255, 255, 0.20);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.habit-more-emojis-btn {
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.10);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.habit-more-emojis-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Primary Button */
+.habit-primary-button {
+  background: #2563eb;
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  font-weight: 800;
+  padding: 12px 26px;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+}
+
+.habit-primary-button:hover {
+  background: #3b82f6;
+}
+
+.habit-secondary-button {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 12px;
+  font-weight: 700;
+  padding: 12px 26px;
+  font-size: 15px;
+}
+
+.habit-secondary-button:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.habit-action-button {
+  min-width: 176px;
+}
+
+.habit-modal .modal-dialog-button-box {
+  spacing: 14px;
+  padding-top: 8px;
+}
+
+/* Context Menu */
+.habit-context {
+  min-width: 220px;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgba(28, 28, 32, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  spacing: 6px;
+}
+
+.habit-context-row {
+  padding: 14px 16px;
+  border-radius: 14px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s ease;
+}
+
+.habit-context-row:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.habit-danger-row {
+  padding: 14px 16px;
+  border-radius: 14px;
+  text-align: left;
+  background: rgba(255, 92, 92, 0.10);
+  color: #ff6b7a;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.habit-danger-row:hover {
+  background: rgba(255, 92, 92, 0.18);
+}
+
+/* History Dialog */
+.habit-history-dialog {
+  min-width: 380px;
+  padding: 28px;
+  border-radius: 28px;
+  background: rgba(28, 28, 32, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  spacing: 18px;
+}
+
+.habit-history-header {
+  spacing: 14px;
+  padding-bottom: 8px;
+}
+
+.habit-history-icon {
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 16px;
+  text-align: center;
+  padding-top: 11px;
+  font-size: 24px;
+}
+
+.habit-history-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.habit-history-streak {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+/* Calendar Navigation */
+.habit-calendar-nav {
+  spacing: 12px;
+  padding: 8px 0;
+}
+
+.habit-month {
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.3px;
+}
+
+.habit-nav-btn {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.habit-nav-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Calendar */
+.habit-calendar {
+  padding: 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.04);
+  spacing: 6px;
+}
+
+.habit-calendar-row {
+  spacing: 6px;
+}
+
+.habit-weekday {
+  width: 40px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.habit-day {
+  width: 40px;
+  height: 40px;
+  text-align: center;
+  border-radius: 999px;
+  padding-top: 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.habit-day-done {
+  color: white;
+  font-weight: 700;
+}
+
+.habit-day-today {
+  border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.habit-muted {
+  color: rgba(255, 255, 255, 0.2);
+}
+
+/* Calendar Legend */
+.habit-calendar-legend {
+  spacing: 16px;
+  padding-top: 12px;
+}
+
+.habit-legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+}
+
+.habit-legend-missed {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.habit-legend-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* History Stats */
+.habit-history-stats {
+  spacing: 20px;
+  padding-top: 8px;
+}
+
+.habit-stat-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+}
+
+/* Emoji Picker Dialog */
+.habit-emoji-picker-dialog {
+  min-width: 400px;
+  min-height: 360px;
+  padding: 24px;
+  border-radius: 24px;
+  background: rgba(24, 27, 34, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  spacing: 16px;
+}
+
+.habit-emoji-search {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 14px;
+}
+
+.habit-emoji-search:focus {
+  border-color: rgba(255, 255, 255, 0.20);
+}
+
+.habit-emoji-scroll {
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 12px;
+}
+
+.habit-emoji-grid {
+  spacing: 6px;
+}
+
+.habit-emoji-row {
+  spacing: 6px;
+}
+
+.habit-emoji-btn {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 22px;
+  transition: all 0.15s ease;
+}
+
+.habit-emoji-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: scale(1.08);
+}
+
+.habit-emoji-btn-selected {
+  background: rgba(255, 255, 255, 0.20);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+.habit-big-icon,
+.habit-list-icon,
+.habit-chip,
+.habit-emoji-btn,
+.habit-history-icon,
+.habit-stat-icon,
+.habit-picker-label,
+.habit-edit-icon-btn {
+  font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+}
+
+/* Preset Colors */
+.habit-color-blue { background: #3b82f6; }
+.habit-color-green { background: #22c55e; }
+.habit-color-teal { background: #14b8a6; }
+.habit-color-orange { background: #f97316; }
+.habit-color-yellow { background: #eab308; }
+.habit-color-red { background: #ef4444; }
+.habit-color-pink { background: #ec4899; }
+.habit-color-purple { background: #8b5cf6; }
+.habit-color-indigo { background: #6366f1; }
+.habit-color-gray { background: #6b7280; }
