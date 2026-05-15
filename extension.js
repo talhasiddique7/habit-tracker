@@ -1,6 +1,7 @@
 import St from "gi://St";
 import Clutter from "gi://Clutter";
 import GObject from "gi://GObject";
+import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import { Extension } from "resource:///org/gnome/shell/extensions/extension.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
@@ -351,7 +352,8 @@ function readEntryText(entry) {
 }
 
 function connectEntryTextChanged(entry, callback) {
-  const clutterText = entry?.get_clutter_text?.() ?? entry?.clutter_text ?? null;
+  const clutterText =
+    entry?.get_clutter_text?.() ?? entry?.clutter_text ?? null;
   if (typeof clutterText?.connect === "function")
     return clutterText.connect("text-changed", callback);
   if (typeof entry?.connect === "function")
@@ -1020,13 +1022,46 @@ const HabitIndicator = GObject.registerClass(
       this._settings = extension.getSettings();
       this._store = new HabitStore(extension.uuid);
       this._habits = this._store.load();
+      this._settingsSignals = [];
 
+      this._indicatorBox = new St.BoxLayout({
+        style_class: "habit-panel-indicator",
+      });
+      this._indicatorIcon = this._createIcon("fire.png", 16, "habit-panel-icon");
+      if (this._indicatorIcon) {
+        this._indicatorBox.add_child(this._indicatorIcon);
+      } else {
+        this._indicatorBox.add_child(
+          new St.Label({ text: "🔥", style_class: "habit-panel-icon-fallback" }),
+        );
+      }
       this._indicatorLabel = new St.Label({
-        text: "🏁 0",
+        text: "0",
         style_class: "habit-panel-label",
       });
-      this.add_child(this._indicatorLabel);
+      this._indicatorBox.add_child(this._indicatorLabel);
+      this.add_child(this._indicatorBox);
+
+      this._settingsSignals.push(
+        this._settings.connect("changed::show-completed", () =>
+          this._buildMenu(),
+        ),
+      );
+      this._settingsSignals.push(
+        this._settings.connect("changed::panel-mode", () =>
+          this._updateIndicatorLabel(),
+        ),
+      );
+
       this._buildMenu();
+    }
+
+    destroy() {
+      for (const signalId of this._settingsSignals) {
+        this._settings.disconnect(signalId);
+      }
+      this._settingsSignals = [];
+      super.destroy();
     }
 
     _saveAndRefresh() {
@@ -1048,7 +1083,7 @@ const HabitIndicator = GObject.registerClass(
       headerBox.add_child(spacer);
       const addBtn = new St.Button({
         label: "+",
-        style_class: "habit-icon-button",
+        style_class: "habit-icon-button habit-icon-button-add",
         reactive: true,
         can_focus: true,
         track_hover: true,
@@ -1057,7 +1092,7 @@ const HabitIndicator = GObject.registerClass(
       headerBox.add_child(addBtn);
       const menuBtn = new St.Button({
         label: "⋮",
-        style_class: "habit-icon-button",
+        style_class: "habit-icon-button habit-icon-button-menu",
         reactive: true,
         can_focus: true,
         track_hover: true,
@@ -1110,16 +1145,16 @@ const HabitIndicator = GObject.registerClass(
       );
 
       statsBox.add_child(
-        this._createStatItem("🔥", totalStreak, "Total Streak"),
+        this._createStatItem("fire.png", "🔥", totalStreak, "Total Streak"),
       );
       statsBox.add_child(
-        this._createStatItem("✔️", completedToday, "Completed Today"),
+        this._createStatItem("check.png", "✔️", completedToday, "Completed Today"),
       );
       statsBox.add_child(
-        this._createStatItem("📊", totalHabits, "Total Habits"),
+        this._createStatItem("up.png", "📊", totalHabits, "Total Habits"),
       );
       statsBox.add_child(
-        this._createStatItem("🏆", bestStreakVal, "Best Streak"),
+        this._createStatItem("award.png", "🏆", bestStreakVal, "Best Streak"),
       );
 
       const statsItem = new PopupMenu.PopupBaseMenuItem({
@@ -1129,18 +1164,73 @@ const HabitIndicator = GObject.registerClass(
       statsItem.add_child(statsBox);
       this.menu.addMenuItem(statsItem);
 
-      this._indicatorLabel.text = `🔥 ${totalStreak}`;
+      this._updateIndicatorLabel(totalStreak, completedToday, totalHabits);
     }
 
-    _createStatItem(icon, value, label) {
+    _getPanelMode() {
+      const mode = this._settings.get_string("panel-mode");
+      if (mode === "progress" || mode === "icon" || mode === "streak")
+        return mode;
+      return "streak";
+    }
+
+    _getPanelModeLabel(mode = this._getPanelMode()) {
+      if (mode === "progress") return "Progress";
+      if (mode === "icon") return "Icon only";
+      return "Streak";
+    }
+
+    _setNextPanelMode() {
+      const modes = ["streak", "progress", "icon"];
+      const currentMode = this._getPanelMode();
+      const currentIndex = modes.indexOf(currentMode);
+      const nextMode = modes[(currentIndex + 1) % modes.length];
+      this._settings.set_string("panel-mode", nextMode);
+      this._updateIndicatorLabel();
+    }
+
+    _updateIndicatorLabel(
+      totalStreak = null,
+      completedToday = null,
+      totalHabits = null,
+    ) {
+      if (totalStreak === null) {
+        totalStreak = this._habits.reduce(
+          (m, h) => Math.max(m, currentStreak(h)),
+          0,
+        );
+      }
+      if (completedToday === null)
+        completedToday = completedTodayCount(this._habits);
+      if (totalHabits === null) totalHabits = this._habits.length;
+
+      const mode = this._getPanelMode();
+      if (mode === "icon") {
+        this._indicatorLabel.visible = false;
+        return;
+      }
+      this._indicatorLabel.visible = true;
+      if (mode === "progress") {
+        this._indicatorLabel.text = `${completedToday}/${totalHabits}`;
+        return;
+      }
+      this._indicatorLabel.text = `${totalStreak}`;
+    }
+
+    _createStatItem(iconFile, fallbackIcon, value, label) {
       const box = new St.BoxLayout({
         vertical: true,
         style_class: "habit-stat-box",
         x_expand: true,
       });
-      box.add_child(
-        new St.Label({ text: icon, style_class: "habit-stat-icon" }),
-      );
+      const icon = this._createIcon(iconFile, 22, "habit-stat-icon-image");
+      if (icon) {
+        box.add_child(icon);
+      } else {
+        box.add_child(
+          new St.Label({ text: fallbackIcon, style_class: "habit-stat-icon" }),
+        );
+      }
       box.add_child(
         new St.Label({ text: String(value), style_class: "habit-stat-value" }),
       );
@@ -1148,6 +1238,28 @@ const HabitIndicator = GObject.registerClass(
         new St.Label({ text: label, style_class: "habit-stat-label-small" }),
       );
       return box;
+    }
+
+    _createIcon(fileName, iconSize, styleClass = "") {
+      const filePath = GLib.build_filenamev([
+        this._extension.path,
+        "icons",
+        fileName,
+      ]);
+      if (!GLib.file_test(filePath, GLib.FileTest.EXISTS)) return null;
+
+      try {
+        return new St.Icon({
+          gicon: Gio.icon_new_for_string(filePath),
+          icon_size: iconSize,
+          style_class: styleClass,
+          x_align: Clutter.ActorAlign.CENTER,
+          y_align: Clutter.ActorAlign.CENTER,
+        });
+      } catch (error) {
+        logError(error, `Habit Streak Tracker: failed to load icon ${filePath}`);
+        return null;
+      }
     }
 
     _addHabitRow(habit) {
@@ -1292,6 +1404,16 @@ const HabitIndicator = GObject.registerClass(
         this._buildMenu();
       });
       box.add_child(toggleBtn);
+
+      const panelModeBtn = new St.Button({
+        label: `🧭 Panel mode: ${this._getPanelModeLabel()}`,
+        style_class: "habit-context-row",
+      });
+      panelModeBtn.connect("clicked", () => {
+        this._setNextPanelMode();
+        dialog.close();
+      });
+      box.add_child(panelModeBtn);
 
       const settingsBtn = new St.Button({
         label: "⚙️  Open Settings",

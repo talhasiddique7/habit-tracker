@@ -168,6 +168,13 @@ export default class HabitPreferences extends ExtensionPreferences {
       ]),
     );
     themeGroup.add(
+      comboRowMap(settings, "panel-mode", "Panel mode", [
+        { value: "streak", label: _("Streak") },
+        { value: "progress", label: _("Progress") },
+        { value: "icon", label: _("Icon only") },
+      ]),
+    );
+    themeGroup.add(
       switchRow(
         settings,
         "compact-mode",
